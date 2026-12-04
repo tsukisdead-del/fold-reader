@@ -1,5 +1,5 @@
 // Offline cache: the app shell plus the pdf.js engine from cdnjs. Bump VERSION to ship an update.
-const VERSION = 'fold-reader-v5';
+const VERSION = 'fold-reader-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './vendor/unrar.js', './vendor/unrar.wasm'];
 const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
 self.addEventListener('install', e => e.waitUntil((async () => {

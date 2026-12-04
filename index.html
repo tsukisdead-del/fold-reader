@@ -173,6 +173,9 @@ h1{font-size:34px;line-height:1.1;font-weight:700;margin:2px 0 10px;letter-spaci
 .cell.cur{color:var(--tint);font-weight:600}
 .cell .rib{position:absolute;top:0;right:8%;width:14px;height:18px;background:var(--red);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
 .bml .open{min-height:64px}
+.ftype{width:36px;height:46px;border-radius:6px;background:var(--fill);color:var(--tint);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+#zipList .open{min-height:64px}
+#zipTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
 .bml .open .cover{width:34px;height:46px}
 .rm{border:0;background:none;color:var(--sec);width:44px;height:44px;display:grid;place-items:center;flex:none;margin-right:6px}
 .rm svg{width:20px;height:20px}
@@ -224,11 +227,11 @@ h1{font-size:34px;line-height:1.1;font-weight:700;margin:2px 0 10px;letter-spaci
     <div class="empty" id="empty" hidden>
       <svg class="i"><use href="#i-book"/></svg>
       <h3>No Books Yet</h3>
-      <p>Open a PDF, CBZ or CBR comic from Files. Your place in each one is saved automatically.</p>
+      <p>Open a PDF, a CBZ or CBR comic, or a zip from Files. Your place in each one is saved automatically.</p>
       <button class="pill" id="add2">Open a File</button>
     </div>
   </div>
-  <input type="file" id="file" accept=".pdf,.cbz,.cbr,application/pdf,application/zip,application/x-cbz,application/x-cbr,application/vnd.comicbook+zip,application/vnd.comicbook-rar,application/x-rar-compressed,application/vnd.rar,application/octet-stream" hidden>
+  <input type="file" id="file" accept=".pdf,.cbz,.cbr,.zip,application/pdf,application/zip,application/x-zip-compressed,application/x-cbz,application/x-cbr,application/vnd.comicbook+zip,application/vnd.comicbook-rar,application/x-rar-compressed,application/vnd.rar,application/octet-stream" hidden>
 </div>
 
 <div id="reader" hidden>
@@ -256,6 +259,11 @@ h1{font-size:34px;line-height:1.1;font-weight:700;margin:2px 0 10px;letter-spaci
   <div class="grab"></div>
   <div class="shead"><span></span><div class="seg" id="ptabs" style="width:220px"><button data-v="pages" aria-pressed="true">Pages</button><button data-v="marks" aria-pressed="false">Bookmarks</button></div><button class="txt" data-close>Done</button></div>
   <div class="sbody" id="pbody"></div>
+</section>
+<section class="sheet" id="zipSheet" role="dialog" aria-label="Choose a book from this zip" hidden>
+  <div class="grab"></div>
+  <div class="shead"><span></span><b id="zipTitle">In This Zip</b><button class="txt" data-close>Cancel</button></div>
+  <div class="sbody"><p class="gf" id="zipNote" style="margin:4px 4px 12px"></p><ul class="group" id="zipList"></ul></div>
 </section>
 <section class="sheet" id="setSheet" role="dialog" aria-label="Reading settings" hidden>
   <div class="grab"></div>
@@ -408,14 +416,42 @@ addEventListener('focus', recheck);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recheck(); });
 addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY > 36), { passive: true });
 
+/* A zip holding PDFs or comics: open the only one straight away, or let the reader choose. */
+let zipCtx = null;
+const kb = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+function zipChooser(file, z, docs, imgs) {
+  if (docs.length === 1 && !imgs) return openInner(z, docs[0]);
+  zipCtx = { file, z, docs };
+  $('#zipTitle').textContent = file.name.replace(/\.zip$/i, '');
+  $('#zipNote').textContent = `This zip has ${docs.length} ${docs.length === 1 ? 'book' : 'books'}${imgs ? ` and ${imgs} ${imgs === 1 ? 'image' : 'images'}` : ''}. Choose one to read; each one you open is added to your library.`;
+  const row = (i, tag, name, sub) => `<li class="row"><button class="open" data-i="${i}"><span class="ftype">${tag}</span><span class="t"><b>${esc(name)}</b><small>${esc(sub)}</small></span><span class="pct"><svg class="i"><use href="#i-chev"/></svg></span></button></li>`;
+  $('#zipList').innerHTML = (imgs ? row('img', 'IMG', 'Read the images as a comic', `${imgs} ${imgs === 1 ? 'page' : 'pages'}`) : '') +
+    docs.map((e, i) => { const parts = e.name.split('/'), nm = parts.pop(); return row(i, nm.split('.').pop().toUpperCase(), nm, (parts.length ? parts.join(' / ') + ' · ' : '') + kb(e.usize)); }).join('');
+  showSheet($('#zipSheet'));
+}
+async function openInner(z, e) {
+  loading(true, 'Unzipping…');
+  try { const u8 = await z.bytes(e); await openFile(new File([u8], e.name.split('/').pop())); }
+  catch (err) { loading(false); toast(why(err)); console.error(err); }
+}
+$('#zipList').onclick = ev => {
+  const b = ev.target.closest('.open'); if (!b || !zipCtx) return;
+  const { file, z, docs } = zipCtx; closeSheets();
+  b.dataset.i === 'img' ? openFile(file, true) : openInner(z, docs[+b.dataset.i]);
+};
 const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { friendly: 'Opening took too long. Check your connection and try again.' })), ms))]);
 const why = e => e && e.friendly || `Couldn’t open this file (${(e && (e.name === 'PasswordException' ? 'it’s password-protected' : e.message)) || 'unknown error'}).`;
-async function openFile(file) {
+async function openFile(file, asComic) {
   if (!file) return;
   const key = file.name + '|' + file.size;
   loading(true, 'Opening…');
   try {
     const buf = await file.arrayBuffer(), isNew = !meta[key];
+    if (isNew && !asComic && isZipBuf(buf)) {
+      const z = parseZip(buf), docs = z.ents.filter(e => isDoc(e.name)).sort(byName), imgs = z.ents.filter(e => isPage(e.name)).length;
+      if (!docs.length && !imgs) throw nothingReadable(z);
+      if (docs.length) { loading(false); return zipChooser(file, z, docs, imgs); }
+    }
     meta[key] = Object.assign(meta[key] || { page: 1, added: Date.now(), bm: [], secs: 0 }, { name: file.name, size: file.size, opened: Date.now() });
     saveMeta();
     try { await withTimeout(openBuffer(buf, key), 90000); }
@@ -446,7 +482,7 @@ async function openBuffer(buf, key) {
   const task = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false });
   task.onProgress = p => { if (p.total) $('#lbar').style.width = Math.round(100 * p.loaded / p.total) + '%'; };
   try { doc = await task.promise; }
-  catch (e) { throw e && e.name === 'PasswordException' ? fail('This PDF is password-protected.') : e && e.name === 'InvalidPDFException' ? fail('This isn’t a PDF, CBZ or CBR file, or it’s damaged.') : e; }
+  catch (e) { throw e && e.name === 'PasswordException' ? fail('This PDF is password-protected.') : e && e.name === 'InvalidPDFException' ? fail('This isn’t a PDF, comic or zip, or it’s damaged.') : e; }
   return showDoc(key);
 }
 async function showDoc(key) {
@@ -480,34 +516,61 @@ const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'im
 const fail = msg => Object.assign(new Error(msg), { friendly: msg });
 let fflateP = null;
 const loadFflate = () => fflateP ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js'; s.onload = () => res(window.fflate); s.onerror = rej; document.head.append(s); });
-async function openZip(buf) {
-  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+function parseZip(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder();
+  const big = o => Number(dv.getBigUint64(o, true)), bad = () => fail('This zip file looks damaged or incomplete.');
   let eo = -1;
   for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eo = i; break; }
-  if (eo < 0) throw fail('This CBZ file looks damaged.');
-  const count = dv.getUint16(eo + 10, true); let off = dv.getUint32(eo + 16, true);
-  if (off === 0xffffffff || count === 0xffff) throw fail('This CBZ is too large (over 4 GB) to open.');
+  if (eo < 0) throw bad();
+  let count = dv.getUint16(eo + 10, true), off = dv.getUint32(eo + 16, true);
+  if (count === 0xffff || off === 0xffffffff) {                       // ZIP64: big or many-file zips
+    const lo = eo - 20;
+    if (lo < 0 || dv.getUint32(lo, true) !== 0x07064b50) throw bad();
+    const z = big(lo + 8);
+    if (z + 56 > u8.length || dv.getUint32(z, true) !== 0x06064b50) throw bad();
+    count = big(z + 32); off = big(z + 48);
+  }
   const ents = [];
   for (let i = 0; i < count && off + 46 <= u8.length; i++) {
     if (dv.getUint32(off, true) !== 0x02014b50) break;
-    const nlen = dv.getUint16(off + 28, true), xlen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true);
-    ents.push({ name: new TextDecoder().decode(u8.subarray(off + 46, off + 46 + nlen)), method: dv.getUint16(off + 10, true), csize: dv.getUint32(off + 20, true), loff: dv.getUint32(off + 42, true) });
+    const flags = dv.getUint16(off + 8, true), nlen = dv.getUint16(off + 28, true), xlen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true);
+    let csize = dv.getUint32(off + 20, true), usize = dv.getUint32(off + 24, true), loff = dv.getUint32(off + 42, true);
+    if (csize === 0xffffffff || usize === 0xffffffff || loff === 0xffffffff) {
+      for (let x = off + 46 + nlen, xe = x + xlen; x + 4 <= xe;) {
+        const id = dv.getUint16(x, true), sz = dv.getUint16(x + 2, true);
+        if (id === 1) { let q = x + 4; if (usize === 0xffffffff) { usize = big(q); q += 8; } if (csize === 0xffffffff) { csize = big(q); q += 8; } if (loff === 0xffffffff) loff = big(q); break; }
+        x += 4 + sz;
+      }
+    }
+    const name = td.decode(u8.subarray(off + 46, off + 46 + nlen));
+    ents.push({ name, method: dv.getUint16(off + 10, true), csize, usize, loff, enc: flags & 1, dir: name.endsWith('/') });
     off += 46 + nlen + xlen + clen;
   }
-  const pages = ents.filter(e => isPage(e.name)).sort(byName);
-  if (!pages.length) throw fail('No comic pages (images) were found in this file.');
   async function bytes(e) {
+    if (e.enc) throw fail('This zip is password-protected.');
     const o = e.loff;
-    if (dv.getUint32(o, true) !== 0x04034b50) throw fail('This CBZ file looks damaged.');
+    if (o + 30 > u8.length || dv.getUint32(o, true) !== 0x04034b50) throw bad();
     const start = o + 30 + dv.getUint16(o + 26, true) + dv.getUint16(o + 28, true), raw = u8.subarray(start, start + e.csize);
     if (e.method === 0) return raw;
-    if (e.method !== 8) throw fail('This CBZ uses a compression Fold Reader can’t read.');
+    if (e.method !== 8) throw fail('This zip uses a compression method Fold Reader can’t read.');
     if (typeof DecompressionStream !== 'undefined') {
       try { return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); } catch {}
     }
     return (await loadFflate()).inflateSync(raw);
   }
-  return imageDoc(pages.map(e => ({ name: e.name, get: () => bytes(e) })));
+  return { ents: ents.filter(e => !e.dir), bytes };
+}
+const isZipBuf = buf => { const h = new Uint8Array(buf, 0, Math.min(2, buf.byteLength)); return h[0] === 0x50 && h[1] === 0x4b; };
+const isDoc = n => /\.(pdf|cbz|cbr)$/i.test(n) && !/(^|\/)(__MACOSX\/|\.)/.test(n);
+function nothingReadable(z) {
+  const c = {}; for (const e of z.ents) { const x = (e.name.match(/\.([a-z0-9]{1,6})$/i) || [, 'no type'])[1].toLowerCase(); c[x] = (c[x] || 0) + 1; }
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x]) => x === 'no type' ? x : '.' + x).join(', ');
+  return fail(`There’s nothing to read in this zip: no PDFs, comics or images. It has ${z.ents.length} ${z.ents.length === 1 ? 'file' : 'files'}${top ? ` (mostly ${top})` : ''}.`);
+}
+async function openZip(buf) {
+  const z = parseZip(buf), pages = z.ents.filter(e => isPage(e.name)).sort(byName);
+  if (!pages.length) throw nothingReadable(z);
+  return imageDoc(pages.map(e => ({ name: e.name, get: () => z.bytes(e) })));
 }
 
 /* ---------- CBR: a RAR of page images. RAR can be "solid" (each file depends on the ones before it),
