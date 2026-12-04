@@ -86,8 +86,6 @@ h1{font-size:34px;line-height:1.1;font-weight:700;margin:2px 0 10px;letter-spaci
 .empty h3{color:var(--label);font-size:22px;font-weight:700;margin:12px 0 6px}
 .empty p{margin:0 auto 20px;max-width:30ch;font-size:15px}
 .empty .pill{min-height:44px;font-size:17px;padding:0 24px;display:inline-flex;align-items:center;cursor:pointer}
-.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
-label.icon{cursor:pointer}
 .foot{font-size:13px;color:var(--sec);text-align:center;margin:14px 0 0}
 .none{padding:18px 16px;color:var(--sec);font-size:15px;text-align:center}
 
@@ -210,7 +208,7 @@ label.icon{cursor:pointer}
   <header class="nav" id="nav">
     <div><button class="txt" id="edit" hidden>Edit</button></div>
     <span class="ntitle">Library</span>
-    <div class="end"><label class="icon" id="add" for="file" role="button" tabindex="0" aria-label="Open a PDF or comic"><svg class="i"><use href="#i-plus"/></svg></label></div>
+    <div class="end"><button class="icon" id="add" aria-label="Open a PDF or comic"><svg class="i"><use href="#i-plus"/></svg></button></div>
   </header>
   <div class="wrap">
     <h1>Library</h1>
@@ -227,10 +225,10 @@ label.icon{cursor:pointer}
       <svg class="i"><use href="#i-book"/></svg>
       <h3>No Books Yet</h3>
       <p>Open a PDF, CBZ or CBR comic from Files. Your place in each one is saved automatically.</p>
-      <label class="pill" id="add2" for="file" role="button" tabindex="0">Open a File</label>
+      <button class="pill" id="add2">Open a File</button>
     </div>
   </div>
-  <input type="file" id="file" accept=".pdf,.cbz,.cbr,application/pdf,application/zip,application/x-cbz,application/x-cbr,application/vnd.comicbook+zip,application/vnd.comicbook-rar,application/x-rar-compressed,application/vnd.rar" class="vh">
+  <input type="file" id="file" accept=".pdf,.cbz,.cbr,application/pdf,application/zip,application/x-cbz,application/x-cbr,application/vnd.comicbook+zip,application/vnd.comicbook-rar,application/x-rar-compressed,application/vnd.rar,application/octet-stream" hidden>
 </div>
 
 <div id="reader" hidden>
@@ -390,9 +388,24 @@ $('#list').onclick = e => {
 $('#edit').onclick = () => { editing = !editing; lib.classList.toggle('editing', editing); $('#edit').textContent = editing ? 'Done' : 'Edit'; $('#edit').style.fontWeight = editing ? 600 : 400; shelf(); };
 $('#q').oninput = shelf;
 $('#sort').onchange = e => { S.sort = e.target.value; save('fr-settings', S); shelf(); };
-const pick = () => $('#file').click();
-for (const l of [$('#add'), $('#add2')]) l.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
-$('#file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
+// The file picker. iOS doesn't always send "change" after you choose a file, so also listen for "input"
+// and look at the input again when the page gets focus back after the picker closes.
+const fileIn = $('#file');
+let picking = false;
+function takeFile() {
+  const f = fileIn.files && fileIn.files[0];
+  if (!f) return;
+  picking = false;
+  fileIn.value = '';
+  openFile(f);
+}
+const pick = () => { picking = true; fileIn.value = ''; fileIn.click(); };
+$('#add').onclick = pick; $('#add2').onclick = pick;
+fileIn.addEventListener('change', takeFile);
+fileIn.addEventListener('input', takeFile);
+const recheck = () => { if (picking) for (const ms of [300, 900, 2000]) setTimeout(takeFile, ms); };
+addEventListener('focus', recheck);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recheck(); });
 addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY > 36), { passive: true });
 
 const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { friendly: 'Opening took too long. Check your connection and try again.' })), ms))]);
