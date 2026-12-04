@@ -85,7 +85,9 @@ h1{font-size:34px;line-height:1.1;font-weight:700;margin:2px 0 10px;letter-spaci
 .empty svg{width:64px;height:64px;color:var(--ter);stroke-width:1.4}
 .empty h3{color:var(--label);font-size:22px;font-weight:700;margin:12px 0 6px}
 .empty p{margin:0 auto 20px;max-width:30ch;font-size:15px}
-.empty .pill{min-height:44px;font-size:17px;padding:0 24px}
+.empty .pill{min-height:44px;font-size:17px;padding:0 24px;display:inline-flex;align-items:center;cursor:pointer}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
+label.icon{cursor:pointer}
 .foot{font-size:13px;color:var(--sec);text-align:center;margin:14px 0 0}
 .none{padding:18px 16px;color:var(--sec);font-size:15px;text-align:center}
 
@@ -162,7 +164,8 @@ h1{font-size:34px;line-height:1.1;font-weight:700;margin:2px 0 10px;letter-spaci
 .bml .open .cover{width:34px;height:46px}
 .rm{border:0;background:none;color:var(--sec);width:44px;height:44px;display:grid;place-items:center;flex:none;margin-right:6px}
 .rm svg{width:20px;height:20px}
-#toast{position:fixed;z-index:30;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translateX(-50%);background:var(--card2);color:var(--label);padding:8px 8px 8px 16px;border-radius:999px;font-size:15px;max-width:calc(100% - 32px);box-shadow:0 8px 30px #0003;display:flex;align-items:center;gap:8px;white-space:nowrap}
+#toast{position:fixed;z-index:30;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translateX(-50%);background:var(--card2);color:var(--label);padding:8px 8px 8px 16px;border-radius:20px;font-size:15px;max-width:calc(100% - 32px);box-shadow:0 8px 30px #0003;display:flex;align-items:center;gap:8px;line-height:1.3;width:max-content;text-wrap:pretty}
+#toast button{white-space:nowrap;flex:none}
 #toast:not(:has(button:not([hidden]))){padding-right:16px}
 #toast button{border:0;background:var(--fill);color:var(--tint);font-weight:600;font-size:15px;border-radius:999px;padding:0 12px;min-height:32px}
 #load{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;place-content:center;gap:14px;text-align:center;color:var(--sec);font-size:15px}
@@ -192,7 +195,7 @@ h1{font-size:34px;line-height:1.1;font-weight:700;margin:2px 0 10px;letter-spaci
   <header class="nav" id="nav">
     <div><button class="txt" id="edit" hidden>Edit</button></div>
     <span class="ntitle">Library</span>
-    <div class="end"><button class="icon" id="add" aria-label="Open a PDF or CBZ"><svg class="i"><use href="#i-plus"/></svg></button></div>
+    <div class="end"><label class="icon" id="add" for="file" role="button" tabindex="0" aria-label="Open a PDF or comic"><svg class="i"><use href="#i-plus"/></svg></label></div>
   </header>
   <div class="wrap">
     <h1>Library</h1>
@@ -208,11 +211,11 @@ h1{font-size:34px;line-height:1.1;font-weight:700;margin:2px 0 10px;letter-spaci
     <div class="empty" id="empty" hidden>
       <svg class="i"><use href="#i-book"/></svg>
       <h3>No Books Yet</h3>
-      <p>Open a PDF or CBZ comic from Files. Your place in each one is saved automatically.</p>
-      <button class="pill" id="add2">Open a File</button>
+      <p>Open a PDF, CBZ or CBR comic from Files. Your place in each one is saved automatically.</p>
+      <label class="pill" id="add2" for="file" role="button" tabindex="0">Open a File</label>
     </div>
   </div>
-  <input type="file" id="file" accept=".pdf,.cbz,application/pdf,application/zip,application/x-cbz,application/vnd.comicbook+zip,application/octet-stream" hidden>
+  <input type="file" id="file" accept=".pdf,.cbz,.cbr,application/pdf,application/zip,application/x-cbz,application/x-cbr,application/vnd.comicbook+zip,application/vnd.comicbook-rar,application/x-rar-compressed,application/vnd.rar" class="vh">
 </div>
 
 <div id="reader" hidden>
@@ -283,7 +286,7 @@ let doc = null, docKey = '', views = [], vi = 0, spread = false, busy = false, c
 let ratios = [], Z = { z: 1, x: 0, y: 0 }, editing = false;
 const cache = new Map(), ready = new Map();
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const nameOf = k => meta[k].name.replace(/\.(pdf|cbz|zip)$/i, '');
+const nameOf = k => meta[k].name.replace(/\.(pdf|cbz|cbr|zip|rar)$/i, '');
 
 /* ---------- pdf.js worker ---------- */
 const workerReady = new Promise(res => {
@@ -305,9 +308,10 @@ const idb = async (mode, fn) => { const d = await db(); return new Promise((res,
 
 /* ---------- small helpers ---------- */
 function toast(msg, action, fn) {
+  const life = action ? 5000 : Math.max(2600, msg.length * 70);
   const t = $('#toast'), b = t.querySelector('button');
   t.querySelector('span').textContent = msg; b.hidden = !action; b.textContent = action || ''; b.onclick = () => { t.hidden = true; fn && fn(); };
-  t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, action ? 5000 : 2600);
+  t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, life);
 }
 function loading(on, text) { $('#load').hidden = !on; if (text) $('#ltext').textContent = text; if (!on) $('#lbar').style.width = '0'; }
 function ago(t) {
@@ -369,41 +373,52 @@ $('#edit').onclick = () => { editing = !editing; lib.classList.toggle('editing',
 $('#q').oninput = shelf;
 $('#sort').onchange = e => { S.sort = e.target.value; save('fr-settings', S); shelf(); };
 const pick = () => $('#file').click();
-$('#add').onclick = pick; $('#add2').onclick = pick;
+for (const l of [$('#add'), $('#add2')]) l.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
 $('#file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
 addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY > 36), { passive: true });
 
+const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { friendly: 'Opening took too long. Check your connection and try again.' })), ms))]);
+const why = e => e && e.friendly || `Couldn’t open this file (${(e && (e.name === 'PasswordException' ? 'it’s password-protected' : e.message)) || 'unknown error'}).`;
 async function openFile(file) {
   if (!file) return;
   const key = file.name + '|' + file.size;
   loading(true, 'Opening…');
   try {
-    const buf = await file.arrayBuffer();
-    try { await idb('readwrite', st => st.put(buf, key)); } catch {}
+    const buf = await file.arrayBuffer(), isNew = !meta[key];
     meta[key] = Object.assign(meta[key] || { page: 1, added: Date.now(), bm: [], secs: 0 }, { name: file.name, size: file.size, opened: Date.now() });
     saveMeta();
-    await openBuffer(buf, key);
-  } catch (e) { loading(false); toast(e && e.friendly || 'This file couldn’t be opened. Fold Reader reads PDF and CBZ files.'); console.error(e); }
+    try { await withTimeout(openBuffer(buf, key), 90000); }
+    catch (e) { if (isNew) { delete meta[key]; saveMeta(); } throw e; }
+    idb('readwrite', st => st.put(buf, key)).catch(() => toast('Opened, but there wasn’t room to keep a copy on this phone.'));
+  } catch (e) { loading(false); toast(why(e)); console.error(e); }
 }
 async function openStored(key) {
   loading(true, 'Opening…');
   let buf; try { buf = await idb('readonly', st => st.get(key)); } catch {}
   if (!buf) { loading(false); toast('File no longer on this device', 'Open…', pick); return; }
   meta[key].opened = Date.now(); saveMeta();
-  try { await openBuffer(buf, key); } catch (e) { loading(false); toast('This file couldn’t be opened.'); console.error(e); }
+  try { await withTimeout(openBuffer(buf, key), 90000); } catch (e) { loading(false); toast(why(e)); console.error(e); }
 }
 async function openBuffer(buf, key) {
   const h = new Uint8Array(buf, 0, Math.min(4, buf.byteLength)), isZip = h[0] === 0x50 && h[1] === 0x4b;
-  if (!isZip && typeof pdfjsLib === 'undefined') throw new Error('PDF engine did not load');
-  if (!isZip) await workerReady;
+  const isRar = h[0] === 0x52 && h[1] === 0x61 && h[2] === 0x72 && h[3] === 0x21;   // "Rar!"
+  if (isRar || isZip) {
+    if (doc) { doc.destroy(); doc = null; }
+    dropCache(); thumbs.clear();
+    doc = await (isRar ? openRar(buf) : openZip(buf));
+    return showDoc(key);
+  }
+  if (typeof pdfjsLib === 'undefined') throw fail('The PDF engine didn’t load. Connect to the internet once, then try again.');
+  await workerReady;
   if (doc) { doc.destroy(); doc = null; }
   dropCache(); thumbs.clear();
-  if (isZip) doc = await openZip(buf);
-  else {
-    const task = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false });
-    task.onProgress = p => { if (p.total) $('#lbar').style.width = Math.round(100 * p.loaded / p.total) + '%'; };
-    doc = await task.promise;
-  }
+  const task = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false });
+  task.onProgress = p => { if (p.total) $('#lbar').style.width = Math.round(100 * p.loaded / p.total) + '%'; };
+  try { doc = await task.promise; }
+  catch (e) { throw e && e.name === 'PasswordException' ? fail('This PDF is password-protected.') : e && e.name === 'InvalidPDFException' ? fail('This isn’t a PDF, CBZ or CBR file, or it’s damaged.') : e; }
+  return showDoc(key);
+}
+async function showDoc(key) {
   docKey = key;
   const p1 = await doc.getPage(1), v1 = p1.getViewport({ scale: 1 });
   ratios = new Array(doc.numPages + 1).fill(v1.width / v1.height);
@@ -448,9 +463,8 @@ async function openZip(buf) {
     ents.push({ name: new TextDecoder().decode(u8.subarray(off + 46, off + 46 + nlen)), method: dv.getUint16(off + 10, true), csize: dv.getUint32(off + 20, true), loff: dv.getUint32(off + 42, true) });
     off += 46 + nlen + xlen + clen;
   }
-  const pages = ents.filter(e => IMG.test(e.name) && !/(^|\/)(__MACOSX\/|\.)/.test(e.name))
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
-  if (!pages.length) throw fail('No comic pages (images) were found in this CBZ.');
+  const pages = ents.filter(e => isPage(e.name)).sort(byName);
+  if (!pages.length) throw fail('No comic pages (images) were found in this file.');
   async function bytes(e) {
     const o = e.loff;
     if (dv.getUint32(o, true) !== 0x04034b50) throw fail('This CBZ file looks damaged.');
@@ -462,12 +476,50 @@ async function openZip(buf) {
     }
     return (await loadFflate()).inflateSync(raw);
   }
+  return imageDoc(pages.map(e => ({ name: e.name, get: () => bytes(e) })));
+}
+
+/* ---------- CBR: a RAR of page images. RAR can be "solid" (each file depends on the ones before it),
+   so unpack every page once up front into compressed image blobs, then decode them lazily. ---------- */
+let rarP = null;
+const loadRar = () => rarP ||= (async () => {
+  if (!window.Unrar) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'vendor/unrar.js'; s.onload = res; s.onerror = rej; document.head.append(s); });
+  const r = await fetch('vendor/unrar.wasm'); if (!r.ok) throw 0;
+  return { lib: window.Unrar, wasm: await r.arrayBuffer() };
+})().catch(() => { rarP = null; throw fail('CBR files need the installed app (from the GitHub site) and an internet connection the first time.'); });
+async function openRar(buf) {
+  $('#ltext').textContent = 'Unpacking comic…';
+  const { lib, wasm } = await loadRar();
+  let names;
+  try {
+    const ex = await lib.createExtractorFromData({ wasmBinary: wasm, data: buf });
+    names = [...ex.getFileList().fileHeaders].filter(h => !h.flags.directory && isPage(h.name)).map(h => h.name).sort((a, b) => byName({ name: a }, { name: b }));
+    if (!names.length) throw fail('No comic pages (images) were found in this file.');
+    const want = new Set(names), blobs = new Map();
+    let n = 0;
+    for (const f of ex.extract({ files: h => want.has(h.name) }).files) {
+      if (f.extraction) blobs.set(f.fileHeader.name, f.extraction.slice());
+      $('#lbar').style.width = Math.round(100 * ++n / names.length) + '%';
+      if (n % 8 === 0) await new Promise(r => setTimeout(r));
+    }
+    return imageDoc(names.filter(nm => blobs.has(nm)).map(nm => ({ name: nm, get: async () => blobs.get(nm) })));
+  } catch (e) {
+    if (e && e.friendly) throw e;
+    const r = e && e.reason;
+    throw fail(r === 'ERAR_MISSING_PASSWORD' || r === 'ERAR_BAD_PASSWORD' ? 'This CBR is password-protected.' : r === 'ERAR_UNKNOWN_FORMAT' || r === 'ERAR_BAD_ARCHIVE' ? 'This CBR file looks damaged or isn’t really a RAR file.' : `Couldn’t unpack this CBR (${(e && (e.reason || e.message)) || 'unknown error'}).`);
+  }
+}
+
+/* shared by CBZ and CBR: list of {name, get() -> bytes}; keeps a few decoded pages in memory */
+const isPage = n => IMG.test(n) && !/(^|\/)(__MACOSX\/|\.)/.test(n);
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+async function imageDoc(pages) {
   const bm = new Map();
   const release = pr => pr.then(b => b && b.close && b.close(), () => {});
   function bitmap(i) {
     if (bm.has(i)) { const v = bm.get(i); bm.delete(i); bm.set(i, v); return v; }
     const e = pages[i], pr = (async () => {
-      const blob = new Blob([await bytes(e)], { type: MIME[e.name.split('.').pop().toLowerCase()] || 'image/jpeg' });
+      const blob = new Blob([await e.get()], { type: MIME[e.name.split('.').pop().toLowerCase()] || 'image/jpeg' });
       try { return await createImageBitmap(blob); }
       catch { const url = URL.createObjectURL(blob), im = new Image(); im.src = url; try { await im.decode(); return im; } finally { setTimeout(() => URL.revokeObjectURL(url), 2000); } }
     })();
