@@ -110,22 +110,36 @@ label.icon{cursor:pointer}
 .shade{position:absolute;inset:0;pointer-events:none;opacity:0}
 /* floating dock: bottom-right corner of the right page (unfolded) or of the screen (folded) */
 .dock,.goto{position:absolute;z-index:6;bottom:calc(env(safe-area-inset-bottom) + 14px);background:rgba(42,43,48,.84);-webkit-backdrop-filter:saturate(160%) blur(22px);backdrop-filter:saturate(160%) blur(22px);box-shadow:0 10px 34px #0007,inset 0 0 0 .5px #ffffff24;color:#fff;transition:opacity .3s ease,transform .3s ease}
-.dock{right:calc(env(safe-area-inset-right) + 14px);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 7px;border-radius:34px}
-.di{width:54px;height:54px;border:0;background:none;color:#fff;border-radius:20px;display:grid;place-items:center;position:relative;transition:background .15s}
-.di svg.i{width:27px;height:27px;stroke-width:2.1}
+.dock{right:calc(env(safe-area-inset-right) + 12px);display:flex;flex-direction:column;align-items:center;padding:4px;border-radius:26px;transition:box-shadow .3s,background .3s}
+.items{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s cubic-bezier(.2,.9,.25,1)}
+.items>div{overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:0}
+.dock.open .items{grid-template-rows:1fr}
+.dock.open .items>div{padding-bottom:4px}
+.items .di{opacity:0;transform:translateY(14px) scale(.6);transition:opacity .18s ease,transform .3s cubic-bezier(.3,1.4,.5,1),background .15s;transition-delay:calc(var(--i) * 18ms)}
+.dock.open .items .di{opacity:1;transform:none;transition-delay:calc(var(--i) * 40ms + 60ms)}
+.tgl{width:44px;height:44px;border:0;border-radius:50%;background:none;color:#fff;display:grid;place-items:center;position:relative;flex:none}
+.tgl:active{background:#ffffff1c}
+.tgl .tr{position:absolute;inset:3px;width:38px;height:38px;transform:rotate(-90deg)}
+.tgl circle{fill:none;stroke-width:2.2}.tgl .trk{stroke:#ffffff26}.tgl .prg{stroke:#fff;stroke-linecap:round;stroke-dasharray:100.53;transition:stroke-dashoffset .3s}
+.tgl .chev{width:20px;height:20px;stroke-width:2.4;transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+.dock.open .tgl .chev{transform:rotate(180deg)}
+.tgl .dot{position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 2px rgba(42,43,48,.9)}
+.dock.open .tgl .dot{display:none}
+#reader .dock:not(.open){opacity:.86}
+.di{width:44px;height:44px;border:0;background:none;color:#fff;border-radius:15px;display:grid;place-items:center;position:relative;transition:background .15s}
+.di svg.i{width:22px;height:22px;stroke-width:2}
 .di:active,.di.on,.di[aria-expanded=true]{background:#ffffff1c}
 .di.bm.on svg{fill:#fff}
-.badge{position:absolute;top:3px;right:1px;min-width:22px;height:22px;border-radius:11px;background:#ff3b30;color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center;padding:0 6px;box-shadow:0 0 0 2px rgba(42,43,48,.9)}
-.ring svg{position:absolute;inset:6px;width:42px;height:42px;transform:rotate(-90deg)}
+.badge{position:absolute;top:1px;right:-1px;min-width:18px;height:18px;border-radius:9px;font-size:12px!important;background:#ff3b30;color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center;padding:0 6px;box-shadow:0 0 0 2px rgba(42,43,48,.9)}
+.ring svg{position:absolute;inset:5px;width:34px;height:34px;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:3}
 .ring .trk{stroke:#ffffff2e}.ring .prg{stroke:#fff;stroke-linecap:round;stroke-dasharray:97.39;transition:stroke-dashoffset .3s}
-.ring span{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;position:relative}
-.goto{right:calc(env(safe-area-inset-right) + 94px);width:min(380px,calc(100vw - env(safe-area-inset-right) - 112px));border-radius:22px;padding:12px 16px 10px}
+.ring span{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;position:relative}
+.goto{right:calc(env(safe-area-inset-right) + 74px);width:min(380px,calc(100vw - env(safe-area-inset-right) - 90px));border-radius:22px;padding:12px 16px 10px}
 .goto b{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #scrub{width:100%;height:36px;accent-color:#fff;margin:2px 0 0}
 .pinfo{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#ebebf599;font-variant-numeric:tabular-nums}
-#reader.bare .dock{opacity:0;transform:translateX(24px) scale(.96);pointer-events:none}
-#reader.bare .goto,#goto:not([hidden])~.float{display:none}
+#goto:not([hidden])~.float{display:none}
 .flapwrap{position:absolute;inset:0;pointer-events:none;z-index:2}
 .flap{transform-origin:0 0}
 .paper{position:absolute;inset:0;pointer-events:none}
@@ -179,6 +193,7 @@ label.icon{cursor:pointer}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5a3 3 0 0 0-6 0v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 14.5l6-6 6 6"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
@@ -221,11 +236,14 @@ label.icon{cursor:pointer}
 <div id="reader" hidden>
   <div id="stage"><div id="book"></div></div>
   <nav class="dock" id="dock" aria-label="Reader controls">
-    <button class="di" id="back" aria-label="Back to library"><svg class="i"><use href="#i-home"/></svg></button>
-    <button class="di" id="gridBtn" aria-label="All pages and bookmarks"><svg class="i"><use href="#i-grid"/></svg><span class="badge" id="badge" hidden></span></button>
-    <button class="di bm" id="bm" aria-label="Bookmark this page" aria-pressed="false"><svg class="i"><use href="#i-bm"/></svg></button>
-    <button class="di" id="gear" aria-label="Reading settings"><svg class="i"><use href="#i-set"/></svg></button>
-    <button class="di ring" id="ringBtn" aria-label="Go to page" aria-expanded="false"><svg viewBox="0 0 36 36"><circle class="trk" cx="18" cy="18" r="15.5"/><circle class="prg" id="prg" cx="18" cy="18" r="15.5"/></svg><span id="sub"></span></button>
+    <div class="items" id="dockItems"><div>
+    <button class="di" id="back" style="--i:4" aria-label="Back to library"><svg class="i"><use href="#i-home"/></svg></button>
+    <button class="di" id="gridBtn" style="--i:3" aria-label="All pages and bookmarks"><svg class="i"><use href="#i-grid"/></svg><span class="badge" id="badge" hidden></span></button>
+    <button class="di bm" id="bm" style="--i:2" aria-label="Bookmark this page" aria-pressed="false"><svg class="i"><use href="#i-bm"/></svg></button>
+    <button class="di" id="gear" style="--i:1" aria-label="Reading settings"><svg class="i"><use href="#i-set"/></svg></button>
+    <button class="di ring" id="ringBtn" style="--i:0" aria-label="Go to page" aria-expanded="false"><svg viewBox="0 0 36 36"><circle class="trk" cx="18" cy="18" r="15.5"/><circle class="prg" id="prg" cx="18" cy="18" r="15.5"/></svg><span id="sub"></span></button>
+    </div></div>
+    <button class="tgl" id="dockToggle" aria-label="Show reading controls" aria-expanded="false" aria-controls="dockItems"><svg viewBox="0 0 36 36" class="tr"><circle class="trk" cx="18" cy="18" r="16"/><circle class="prg" id="prg2" cx="18" cy="18" r="16"/></svg><svg class="i chev"><use href="#i-up"/></svg><span class="dot" id="dockDot" hidden></span></button>
   </nav>
   <div class="goto" id="goto" hidden>
     <b id="title"></b>
@@ -261,7 +279,7 @@ label.icon{cursor:pointer}
     <div class="gp">
       <button class="tg" data-t="cover">Show Cover Alone in Spreads<i></i></button>
       <button class="tg" data-t="tapTurn">Tap Edges to Turn<i></i></button>
-      <button class="tg" data-t="autoHide">Hide Controls While Reading<i></i></button>
+      <button class="tg" data-t="autoHide">Close Menu When Turning Pages<i></i></button>
       <button class="tg" data-t="awake">Keep Screen On<i></i></button>
     </div>
   </div>
@@ -424,7 +442,7 @@ async function showDoc(key) {
   ratios = new Array(doc.numPages + 1).fill(v1.width / v1.height);
   const m = meta[key]; m.pages = doc.numPages; m.bm ||= []; saveMeta();
   $('#title').textContent = nameOf(key);
-  lib.hidden = true; reader.hidden = false; reader.classList.remove('bare'); closeSheets(); backTo(null);
+  lib.hidden = true; reader.hidden = false; dock(false); closeSheets(); backTo(null);
   const start = Math.min(m.page || 1, doc.numPages);
   layout(start);
   loading(false); wake();
@@ -573,11 +591,11 @@ function ui() {
   $('#plabel').textContent = label(vi);
   $('#left').textContent = left ? `${left} ${left === 1 ? 'page' : 'pages'} left` : 'Last page';
   const pc = pct({ pages: doc.numPages, page: last });
-  $('#sub').textContent = pc; $('#prg').style.strokeDashoffset = 97.39 * (1 - pc / 100);
+  $('#sub').textContent = pc; $('#prg').style.strokeDashoffset = 97.39 * (1 - pc / 100); $('#prg2').style.strokeDashoffset = 100.53 * (1 - pc / 100);
   $('#ringBtn').setAttribute('aria-label', `Go to page. ${pc}% read`);
   const nb = m.bm.length; $('#badge').hidden = !nb; $('#badge').textContent = nb > 99 ? '99+' : nb;
   const on = m.bm.some(b => v.includes(b.p));
-  $('#bm').classList.toggle('on', on); $('#bm').setAttribute('aria-pressed', String(on));
+  $('#bm').classList.toggle('on', on); $('#dockDot').hidden = !on; $('#bm').setAttribute('aria-pressed', String(on));
   $('#bm').setAttribute('aria-label', on ? 'Remove bookmark' : 'Bookmark this page');
 }
 
@@ -752,7 +770,7 @@ function commit(ti, byTurn) {
   const m = meta[docKey]; m.page = curPage(); m.opened = Date.now();
   if (vi === views.length - 1) m.done = true;
   saveMeta();
-  if (byTurn) { if (S.autoHide) { reader.classList.add('bare'); closeGoto(); } if (vi === backTo.from) backTo(null); }
+  if (byTurn) { if (S.autoHide) dock(false); if (vi === backTo.from) backTo(null); }
 }
 async function animTurn(side) {
   if (busy || !doc || Z.z > 1) return;
@@ -787,7 +805,7 @@ function zoomAt(z, px, py) {
   const r = book.getBoundingClientRect(), cx = px - r.left - r.width / 2, cy = py - r.top - r.height / 2;
   Z = z <= 1 ? { z: 1, x: 0, y: 0 } : { z, x: cx * (1 - z), y: cy * (1 - z) };
   curEl.style.transition = RM.matches ? '' : 'transform .25s ease'; applyZ(); setTimeout(() => curEl.style.transition = '', 260);
-  if (z > 1) { sharpen(); reader.classList.add('bare'); }
+  if (z > 1) { sharpen(); dock(false); }
 }
 stage.addEventListener('pointerdown', e => {
   if (!doc) return;
@@ -844,7 +862,7 @@ function tap(x, y) {
   lastTap = now;
   if (S.tapTurn && Z.z === 1 && fx < .25) { lastTap = 0; return animTurn('L'); }
   if (S.tapTurn && Z.z === 1 && fx > .75) { lastTap = 0; return animTurn('R'); }
-  tapTimer = setTimeout(() => { if (!$('#goto').hidden) return closeGoto(); reader.classList.toggle('bare'); }, 260);
+  tapTimer = setTimeout(() => { if (!$('#goto').hidden) return closeGoto(); dock(!$('#dock').classList.contains('open')); }, 260);
 }
 document.addEventListener('gesturestart', e => e.preventDefault());
 addEventListener('keydown', e => {
@@ -940,6 +958,14 @@ for (const t of $$('.tg')) t.onclick = () => {
   if (k === 'awake') { wake(); if (S.awake && !('wakeLock' in navigator)) toast('Keep Screen On isn’t supported here'); }
 };
 $('#gear').onclick = () => { closeGoto(); showSheet($('#setSheet')); };
+function dock(open) {
+  const d = $('#dock'); d.classList.toggle('open', open);
+  $('#dockToggle').setAttribute('aria-expanded', String(open));
+  $('#dockToggle').setAttribute('aria-label', open ? 'Hide reading controls' : 'Show reading controls');
+  for (const b of d.querySelectorAll('.items .di')) b.tabIndex = open ? 0 : -1;
+  if (!open) closeGoto();
+}
+$('#dockToggle').onclick = () => dock(!$('#dock').classList.contains('open'));
 function closeGoto() { $('#goto').hidden = true; $('#ringBtn').setAttribute('aria-expanded', 'false'); }
 $('#ringBtn').onclick = () => { const g = $('#goto'); g.hidden = !g.hidden; $('#ringBtn').setAttribute('aria-expanded', String(!g.hidden)); };
 $('#back').onclick = closeReader;
